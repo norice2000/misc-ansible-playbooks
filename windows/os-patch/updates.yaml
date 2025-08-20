@@ -1,0 +1,38 @@
+- name: Apply Updates
+  gather_facts: yes
+  hosts: all
+  vars:
+    ansible_connection: winrm
+    ansible_winrm_port: 5985
+    ansible_winrm_transport: ntlm
+    ansible_winrm_server_cert_validation: ignore
+    ansible_password: "{{ lookup('env', 'OS_PASSWORD') }}"
+    ansible_user: "{{ lookup('env', 'OS_USER') }}"
+    # ansible_host: put windows host here for targeted host
+  tasks:
+    - name: Ensure WinRM starts when the system has settled and is ready to work reliably
+      win_service:
+        name: WinRM
+        start_mode: delayed
+    - name: Install all Updates, except driver updates (should be VMWare Tools)
+      win_updates:
+        reboot: yes
+        reboot_timeout: 21500
+        category_names:
+          - SecurityUpdates
+          - CriticalUpdates
+          - UpdateRollups
+          - DeveloperKits
+          - DefinitionUpdates
+          - ServicePacks
+          - Updates
+          - Windows Server 2019
+          - Windows Server 2016
+          - Windows Server 2012 R2
+          - Feature Packs
+      register: updates
+    - debug: var=updates
+    - name: Ensure WinRM starts when the system has settled and is ready to work reliably
+      win_service:
+        name: WinRM
+        start_mode: auto
